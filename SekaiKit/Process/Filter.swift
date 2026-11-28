@@ -95,15 +95,15 @@ public struct SekaiFilter: Hashable, Codable, Equatable, Sendable {
         
         /// The explicit defaults, or all options for multiple selection and the first option for single selection.
         public var defaultOptions: [Option] {
-            if let _defaultOptions {
-                return _defaultOptions
-            } else if allowMultipleSelection {
-                return self.options
-            } else if let first = self.options.first {
-                return [first]
-            } else {
+//            if let _defaultOptions {
+//                return _defaultOptions
+//            } else if allowMultipleSelection {
+////                return self.options
+//            } else if let first = self.options.first {
+//                return [first]
+//            } else {
                 return []
-            }
+//            }
         }
         
         /// The identifiers of the default options.
@@ -191,7 +191,7 @@ public struct SekaiFilter: Hashable, Codable, Equatable, Sendable {
 
 extension SekaiFilter {
     internal func permits(_ value: Int?, inKey key: String) -> Bool {
-        if let allowlist = self[key], !allowlist.contains(value) {
+        if let allowlist = self[key], !allowlist.isEmpty && !allowlist.contains(value) {
             return false
         }
         return true
