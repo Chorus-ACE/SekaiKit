@@ -76,7 +76,7 @@ final class AdditionalContentTests: XCTestCase {
         var preExisting = Song(protobuf: .init())
         preExisting.id = 1
         preExisting.isNewlyWrittenMusic = false
-        preExisting.difficultyLevel = [.expert: 25]
+        preExisting.regionalLevels = .unlocalized([.expert: .init(25)])
         var commissioned = preExisting
         commissioned.id = 2
         commissioned.isNewlyWrittenMusic = true
@@ -106,6 +106,29 @@ final class AdditionalContentTests: XCTestCase {
         XCTAssertEqual(songs.filter(withSekaiFilter: filter).map(\.id), [1, 2])
     }
 
+    func testRegionalPlusLevels() throws {
+        var source = _Song()
+        var chart = _SongChart()
+        chart.musicDifficulty = "master"
+        chart.playLevel = 30
+        source.charts = [chart]
+        let plain = Song(protobuf: source)
+        source.charts[0].isPlus = true
+        let plus = Song(protobuf: source)
+        let combined = try XCTUnwrap(Song.combineLocalizations([.jp: plus, .en: plain]))
+        XCTAssertEqual(combined.regionalLevels.localizedData?[.jp]?[.master]?.description, "30+")
+        XCTAssertEqual(combined.regionalLevels.localizedData?[.en]?[.master]?.description, "30")
+        let level = try XCTUnwrap(plus.difficultyLevel[.master])
+        XCTAssertLessThan(level, Song.Level(31))
+        let sorter = SekaiSorter(keyword: .level(for: .master), direction: .ascending)
+        XCTAssertEqual([plus, plain].sorted(withSekaiSorter: sorter), [plain, plus])
+        var filter = SekaiFilter(forKeys: Song.filterKeys)
+        filter[Song.levelFilterKey.id] = [30]
+        XCTAssertEqual([plain, plus].filter(withSekaiFilter: filter), [plain])
+        filter[Song.levelFilterKey.id] = [level.filterID]
+        XCTAssertEqual([plain, plus].filter(withSekaiFilter: filter), [plus])
+    }
+
     func testSongLevelMatchesAnyChartAndClearsToDefaults() {
         var song = Song(
             id: 1, title: .unlocalized("Song"), isNewlyWrittenMusic: false,
@@ -113,7 +136,7 @@ final class AdditionalContentTests: XCTestCase {
             arranger: .unlocalized(nil), lyricist: .unlocalized(nil),
             publishDate: .unlocalized(nil), _releaseDate: .unlocalized(nil),
             categories: [.virtualSinger], availableMedia: [.image],
-            difficultyLevel: [.easy: 7, .expert: 25, .append: 32], noteCounts: [:],
+            regionalLevels: .unlocalized([.easy: .init(7), .expert: .init(25), .append: .init(32)]), regionalNoteCounts: .unlocalized([:]),
             liveStageID: 0, dancerCount: 0, selfDancerPosition: 0, releaseConditionID: 0,
             assetbundleName: "", liveTalkBackgroundAssetBundleName: "",
             isFullLength: false, fillerSec: 0, secForMusicScoreMaker: nil,

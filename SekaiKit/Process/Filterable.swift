@@ -107,7 +107,7 @@ extension Song: SekaiFilterable {
     public func _matches(_ filter: SekaiFilter) -> Bool {
         guard filter.permits(isNewlyWrittenMusic.filterValue, inKey: Self.typeFilterKey.id) else { return false }
         if let levels = filter[Self.levelFilterKey], !levels.isEmpty {
-            guard difficultyLevel.values.contains(where: { levels.contains($0) }) else { return false }
+            guard difficultyLevel.values.contains(where: { levels.contains($0.filterID) }) else { return false }
         }
         guard filter.permits(difficultyLevel.keys.contains(.append).filterValue, inKey: hasAppendFilterKey.id) else { return false }
         if let media = filter[Song.MediaType.filterKey], !media.isEmpty {

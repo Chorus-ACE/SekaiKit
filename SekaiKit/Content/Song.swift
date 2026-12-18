@@ -48,11 +48,38 @@ public struct Song: Hashable, Codable, Sendable, Identifiable, SekaiCachable, Lo
     /// The background media available for the song, including music videos and a static image.
     public var availableMedia: [Song.MediaType]
     
-    /// The chart level for each available difficulty.
-    public var difficultyLevel: [Song.Difficulty: Int]
-    /// The note count for each available difficulty.
-    public var noteCounts: [Song.Difficulty: Int]
-    
+    /// Chart availability and ratings can differ between servers.
+    public var regionalLevels: LocalizableData<[Difficulty: Level]>
+    public var regionalNoteCounts: LocalizableData<[Difficulty: Int]>
+
+    public var difficultyLevel: [Difficulty: Level] { regionalLevels.majorValue ?? [:] }
+    public var noteCounts: [Difficulty: Int] { regionalNoteCounts.majorValue ?? [:] }
+
+    public struct Level: Hashable, Sendable, SekaiCachable, Comparable, CustomStringConvertible {
+        public let number: Int
+        public let isPlus: Bool
+
+        public init(_ number: Int, isPlus: Bool = false) {
+            self.number = number
+            self.isPlus = isPlus
+        }
+
+        public var description: String { String(number) + (isPlus ? "+" : "") }
+
+        /// Preserve existing positive integer filter IDs and use negative IDs for plus levels.
+        public var filterID: Int { isPlus ? -number : number }
+
+        public init?(filterID: Int) {
+            guard filterID != Int.min else { return nil }
+            self.init(abs(filterID), isPlus: filterID < 0)
+        }
+
+        public static func < (lhs: Self, rhs: Self) -> Bool {
+            if lhs.number != rhs.number { return lhs.number < rhs.number }
+            return !lhs.isPlus && rhs.isPlus
+        }
+    }
+
     /// The identifier of the live stage associated with the song.
     public var liveStageID: Int
     /// The number of dancers appearing in the 3D music video.

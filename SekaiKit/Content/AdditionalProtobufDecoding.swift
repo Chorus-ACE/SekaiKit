@@ -84,8 +84,15 @@ extension Song {
         categories = p.tags.compactMap(Category.init(rawValue:)); availableMedia = p.media.compactMap(MediaType.init(rawValue:))
         focusCharacterID = p.hasFocusCharacterID ? Int(p.focusCharacterID) : nil
         focusCharacterIndex = p.hasFocusCharacterIndex ? Int(p.focusCharacterIndex) : nil
-        difficultyLevel = Dictionary(p.charts.compactMap { chart in Difficulty(rawValue: chart.musicDifficulty).map { ($0, Int(chart.playLevel)) } }, uniquingKeysWith: { _, last in last })
-        noteCounts = Dictionary(p.charts.compactMap { chart in Difficulty(rawValue: chart.musicDifficulty).map { ($0, Int(chart.totalNoteCount)) } }, uniquingKeysWith: { _, last in last })
+        var levels: [Difficulty: Level] = [:]
+        var counts: [Difficulty: Int] = [:]
+        for chart in p.charts {
+            guard let difficulty = Difficulty(rawValue: chart.musicDifficulty) else { continue }
+            levels[difficulty] = Level(Int(chart.playLevel), isPlus: chart.isPlus)
+            counts[difficulty] = Int(chart.totalNoteCount)
+        }
+        regionalLevels = .unlocalized(levels)
+        regionalNoteCounts = .unlocalized(counts)
         liveStageID = Int(p.liveStageID); dancerCount = Int(p.dancerCount); selfDancerPosition = Int(p.selfDancerPosition); releaseConditionID = Int(p.releaseConditionID)
         assetbundleName = p.assetbundleName; liveTalkBackgroundAssetBundleName = p.liveTalkBackgroundAssetbundleName
         isFullLength = p.isFullLength; fillerSec = p.fillerSec
