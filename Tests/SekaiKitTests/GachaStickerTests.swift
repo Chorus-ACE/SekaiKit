@@ -74,6 +74,9 @@ final class GachaStickerTests: XCTestCase {
         let merged = try XCTUnwrap(Sticker.combineLocalizations([.jp: text], defaultLocale: .jp))
         XCTAssertTrue(merged._matches(SekaiFilter(["character": [nil]])))
         XCTAssertFalse(merged._matches(SekaiFilter(["character": [21]])))
+        var stickerFilter = SekaiFilter(forKeys: Sticker.filterKeys)
+        stickerFilter["locale"] = [SekaiLocale.jp.rawIntValue]
+        XCTAssertEqual([merged].filter(withSekaiFilter: stickerFilter).map(\.id), [1])
         XCTAssertTrue(merged._matches(SekaiFilter(forKeys: Sticker.filterKeys)))
     }
 
@@ -155,7 +158,7 @@ final class GachaStickerTests: XCTestCase {
         XCTAssertFalse(merged.matches(.init(["gachaStatus": [1], "gachaCost": [3]]), at: start))
         XCTAssertTrue(merged.matches(.init(["gachaStatus": [0], "gachaCost": [3]]), at: start))
         XCTAssertTrue(merged.matches(.init(forKeys: Gacha.filterKeys), at: start))
-        XCTAssertFalse(merged.matches(.init(["gachaType": []]), at: start))
+        XCTAssertTrue(merged.matches(.init(["gachaType": []]), at: start))
     }
 
     func testStickerTypeAndMultipleCharacterMatching() throws {
@@ -164,7 +167,7 @@ final class GachaStickerTests: XCTestCase {
         XCTAssertFalse(sticker._matches(.init(["character": [21, 23], "characterMatchingStrategy": [1]])))
         XCTAssertTrue(sticker._matches(.init(["character": [21, 23], "characterMatchingStrategy": [0]])))
         XCTAssertFalse(sticker._matches(.init(["stickerType": [1]])))
-        XCTAssertFalse(sticker._matches(.init(["character": [], "characterMatchingStrategy": [1]])))
+        XCTAssertTrue(sticker._matches(.init(["character": [], "characterMatchingStrategy": [1]])))
         let unknown = try XCTUnwrap(Sticker(json: JSON(["id": 11, "name": "Future", "stampType": "future_type"])))
         XCTAssertTrue(unknown._matches(.init(forKeys: Sticker.filterKeys)))
         XCTAssertTrue(unknown._matches(.init(["stickerType": [nil], "character": [nil], "characterMatchingStrategy": [1]])))

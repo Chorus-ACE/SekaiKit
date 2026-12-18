@@ -91,9 +91,10 @@ final class AdditionalContentTests: XCTestCase {
         filter[Song.typeFilterKey.id] = [0]
         XCTAssertEqual(songs.filter(withSekaiFilter: filter).map(\.id), [1])
         filter[Song.typeFilterKey.id] = []
-        XCTAssertTrue(songs.filter(withSekaiFilter: filter).isEmpty)
-        filter[Song.typeFilterKey.id] = [0, 1]
+        XCTAssertEqual(songs.filter(withSekaiFilter: filter).map(\.id), [1, 2])
         XCTAssertFalse(filter.isFiltering(referencing: Song.filterKeys))
+        filter[Song.typeFilterKey.id] = [0, 1]
+        XCTAssertTrue(filter.isFiltering(referencing: Song.filterKeys))
         XCTAssertTrue(songs.allSatisfy { $0._matches(filter) })
         XCTAssertEqual(songs.filter(withSekaiFilter: SekaiFilter(["song-type": [1]])).map(\.id), [2])
         filter[Song.typeFilterKey.id] = [1]
@@ -144,7 +145,7 @@ final class AdditionalContentTests: XCTestCase {
         filter[Unit.filterKey.id] = [nil]
         XCTAssertTrue(song._matches(filter))
         filter[Unit.filterKey.id] = []
-        XCTAssertFalse(song._matches(filter))
+        XCTAssertTrue(song._matches(filter))
         filter[Unit.filterKey.id] = [Unit.virtualSinger.filterValue]
         XCTAssertFalse(song._matches(filter))
         song.categories = [.all, .virtualSinger]

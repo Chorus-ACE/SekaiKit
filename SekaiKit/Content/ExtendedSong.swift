@@ -110,7 +110,7 @@ extension Song {
             let baseURL = SekaiProtobuf.baseURL
             let locale = SekaiLocale.primaryLocale
             let cacheID = "AllSongVocalVersions_\(SekaiProtobuf.cacheKey)_\(locale.rawValue)"
-            return await SekaiCache.withDirectCache(id: cacheID, trait: trait) {
+            return await SekaiProtobuf.withModelCache(id: cacheID, trait: trait) {
                 await SekaiProtobuf.$baseURL.withValue(baseURL) {
                     await SekaiCache.$preferCachedNetworkSource.withValue(trait != .realTime) {
                         await loadAll(defaultLocale: locale)

@@ -23,7 +23,7 @@ final class CardSupportUnitTests: XCTestCase {
         filter["supportUnit"] = [Unit.virtualSinger.intRawValue]
         XCTAssertEqual(cards.filter(withSekaiFilter: filter).map(\.id), [3])
         filter["supportUnit"] = []
-        XCTAssertEqual(cards.filter(withSekaiFilter: filter).map(\.id), [])
+        XCTAssertEqual(cards.filter(withSekaiFilter: filter).map(\.id), [1, 2, 3])
         // A hidden support-unit control must retain its selection, and ordinary
         // members do not acquire a support unit when a different main unit is selected.
         filter["unit"] = [Unit.leoNeed.intRawValue]

@@ -48,7 +48,8 @@ public struct SekaiFilter: Hashable, Codable, Equatable, Sendable {
         }
 
         let defaultsByKey = Dictionary(
-            uniqueKeysWithValues: reference.map { ($0.id, $0.defaultOptionsID) }
+            reference.map { ($0.id, $0.defaultOptionsID) },
+            uniquingKeysWith: { _, last in last }
         )
         return configuration.contains { key, value in
             defaultsByKey[key] != value
@@ -93,19 +94,9 @@ public struct SekaiFilter: Hashable, Codable, Equatable, Sendable {
         public private(set) var options: [Option]
         private var _defaultOptions: [Option]?
         
-        /// The explicit defaults, or all options for multiple selection and the first option for single selection.
-        public var defaultOptions: [Option] {
-//            if let _defaultOptions {
-//                return _defaultOptions
-//            } else if allowMultipleSelection {
-////                return self.options
-//            } else if let first = self.options.first {
-//                return [first]
-//            } else {
-                return []
-//            }
-        }
-        
+        /// The initial selection. An empty selection leaves the category unrestricted.
+        public var defaultOptions: [Option] { _defaultOptions ?? [] }
+
         /// The identifiers of the default options.
         public var defaultOptionsID: Set<Int?> {
             Set(self.defaultOptions.map(\.id))
@@ -123,7 +114,7 @@ public struct SekaiFilter: Hashable, Codable, Equatable, Sendable {
         ///   - title: The display title, or `nil` to load the localized title for `id`.
         ///   - allowMultipleSelection: Whether multiple options may be selected.
         ///   - options: The options in display order.
-        ///   - defaultOptions: Explicit defaults, or `nil` to derive them from the selection mode.
+        ///   - defaultOptions: Explicit initial selections, or `nil` for an unrestricted category.
         public init(id: String, title: String? = nil, allowMultipleSelection: Bool = true, options: [Option], defaultOptions: [Option]? = nil
         ) {
             self.id = id

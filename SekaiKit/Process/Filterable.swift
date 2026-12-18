@@ -60,7 +60,7 @@ extension Event: SekaiFilterable {
         let characters = self.characters.map({ Character.mapVirtualSingerID($0, includeMiku: true) })
         
         let requiresMatchAll = filter[Character.matchingStrategyKey]?.first == 1
-        guard let selection = filter[Character.filterKey] else { return true }
+        guard let selection = filter[Character.filterKey], !selection.isEmpty else { return true }
         let selectedCharacters = selection.compactMap { $0 }
         guard !selectedCharacters.isEmpty else { return false }
         
@@ -109,12 +109,12 @@ extension Song: SekaiFilterable {
         if let levels = filter[Self.levelFilterKey], !levels.isEmpty {
             guard difficultyLevel.values.contains(where: { levels.contains($0) }) else { return false }
         }
-        guard filter["song-has-append"]?.contains(self.difficultyLevel.keys.contains(.append).filterValue) ?? true else { return false }
-        if let media = filter[Song.MediaType.filterKey], media != Song.MediaType.filterKey.defaultOptionsID {
+        guard filter.permits(difficultyLevel.keys.contains(.append).filterValue, inKey: hasAppendFilterKey.id) else { return false }
+        if let media = filter[Song.MediaType.filterKey], !media.isEmpty {
             guard availableMedia.contains(where: { media.contains($0.filterValue) }) else { return false }
         }
 
-        if let selectedUnits = filter[Unit.filterKey] {
+        if let selectedUnits = filter[Unit.filterKey], !selectedUnits.isEmpty {
             // `all` accompanies named categories, but on its own represents mixed-unit music.
             let categories = categories.filter { $0 != .all }
             let units: [Int?] = categories.isEmpty ? [nil] : categories.map { $0.correspondingUnit?.filterValue }

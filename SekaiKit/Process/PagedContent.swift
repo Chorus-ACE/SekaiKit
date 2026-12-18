@@ -16,38 +16,34 @@ public protocol PagedContent {
     var total: Int { get }
     /// The zero-based offset of the current page in the complete result set.
     var currentOffset: Int { get }
+    /// The requested number of records per full page.
+    var pageCapacity: Int { get }
     /// The records on the current page.
     var content: [Content] { get }
 }
 
 extension PagedContent {
-    /// The number of records on the current page.
-    @inlinable
-    public var pageCapacity: Int {
-        content.count
-    }
     /// A Boolean value indicating whether records remain after the current page.
     @inlinable
     public var hasMore: Bool {
-        currentOffset + pageCapacity < total
+        !content.isEmpty && nextOffset < total
     }
     /// The offset immediately after the last record on the current page.
     @inlinable
     public var nextOffset: Int {
-        currentOffset + pageCapacity
+        currentOffset + content.count
     }
-    /// The total page count estimated using the current page’s record count.
-    ///
-    /// The current page must contain at least one record.
+    /// The total number of pages, or zero for an empty result or invalid capacity.
     @inlinable
     public var pageCount: Int {
-        Int(ceil(Double(total) / Double(pageCapacity)))
+        guard total > 0, pageCapacity > 0 else { return 0 }
+        return (total - 1) / pageCapacity + 1
     }
-    /// The one-based position computed by dividing the current offset by the page count.
-    ///
-    /// The current page and the total result set must be nonempty.
+    /// The one-based page number, or zero when there is no current page.
     @inlinable
     public var currentPage: Int {
-        currentOffset / pageCount + 1
+        guard pageCapacity > 0, currentOffset >= 0, currentOffset < total,
+              !content.isEmpty else { return 0 }
+        return currentOffset / pageCapacity + 1
     }
 }

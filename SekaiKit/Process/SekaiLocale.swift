@@ -23,38 +23,27 @@ public enum SekaiLocale: String, CaseIterable, Codable, SekaiCache.Cacheable {
 }
 
 extension SekaiLocale {
-    @usableFromInline
-    @safe
-    nonisolated(unsafe)
-    internal static var _primaryLocale = SekaiLocale(rawValue: UserDefaults.standard.string(forKey: "_SekaiKit_SekaiAPIPreferredLocale") ?? "jp") ?? .jp
-    
     /// The preferred game locale, persisted in user defaults.
     ///
     /// The default is the Japanese locale.
     @inlinable
     public static var primaryLocale: SekaiLocale {
         get {
-            _primaryLocale
+            UserDefaults.standard.string(forKey: "_SekaiKit_SekaiAPIPreferredLocale").flatMap(Self.init(rawValue:)) ?? .jp
         }
         set {
-            _primaryLocale = newValue
             UserDefaults.standard.set(newValue.rawValue, forKey: "_SekaiKit_SekaiAPIPreferredLocale")
         }
     }
-    @usableFromInline
-    @safe
-    nonisolated(unsafe)
-    internal static var _secondaryLocale = SekaiLocale(rawValue: UserDefaults.standard.string(forKey: "_SekaiKit_SekaiAPISecondaryLocale") ?? "en") ?? .en
     /// The secondary game locale, persisted in user defaults.
     ///
     /// The default is the English locale.
     @inlinable
     public static var secondaryLocale: SekaiLocale {
         get {
-            _secondaryLocale
+            UserDefaults.standard.string(forKey: "_SekaiKit_SekaiAPISecondaryLocale").flatMap(Self.init(rawValue:)) ?? .en
         }
         set {
-            _secondaryLocale = newValue
             UserDefaults.standard.set(newValue.rawValue, forKey: "_SekaiKit_SekaiAPISecondaryLocale")
         }
     }
@@ -231,7 +220,8 @@ public struct LocalizedData<T>: _DestructorSafeContainer {
     /// - Parameter allowsFallback: Whether to use the first available locale when the primary value is absent.
     /// - Returns: The selected value, or `nil` if no permitted value is available.
     public func forPreferredLocale(allowsFallback: Bool = true) -> T? {
-        forLocale(SekaiLocale.primaryLocale) ?? (allowsFallback ? (forLocale(.jp) ?? forLocale(.en) ?? forLocale(.tw) ?? forLocale(.cn) ?? forLocale(.kr) ?? logger.warning("Failed to lookup any candidate of \(T.self) for preferred locale", evaluate: nil)) : nil)
+        guard allowsFallback else { return forLocale(.primaryLocale) }
+        return availableLocale().flatMap { forLocale($0) }
     }
     /// Returns the value for the secondary locale, optionally falling back to another locale.
     ///
@@ -332,10 +322,11 @@ public struct LocalizedData<T>: _DestructorSafeContainer {
     }
     
     /// The stored values expressed as a locale-keyed dictionary.
-    ///
-    /// The current implementation omits the Korean entry.
+
     public var dictionarized: [SekaiLocale: T] {
-        return [.jp: self.jp, .en: self.en, .tw: self.tw, .cn: self.cn, .tw: self.tw].compactMapValues({ $0 })
+        Dictionary(uniqueKeysWithValues: SekaiLocale.allCases.compactMap { locale in
+            self[locale].map { (locale, $0) }
+        })
     }
 }
 
@@ -394,15 +385,12 @@ extension LocalizedData {
         return result
     }
     
-    /// Pairs the non-`nil` values with locale labels derived from their compacted positions.
-    ///
-    /// Missing values are removed before labels are assigned. These labels can differ
-    /// from the values’ original locales when earlier locales have no value.
-    ///
-    /// - Returns: The compacted values paired with positional locale labels.
+    /// Returns present values with their original locales in declaration order.
     @inlinable
     public func enumerated() -> [(locale: SekaiLocale, element: T?)] {
-        compactMap { $0 }.enumerated().map { (.init(rawIntValue: $0.offset)!, $0.element) }
+        SekaiLocale.allCases.compactMap { locale in
+            self[locale].map { (locale, $0) }
+        }
     }
 
     /// A Boolean value indicating whether every locale’s value is `nil`.

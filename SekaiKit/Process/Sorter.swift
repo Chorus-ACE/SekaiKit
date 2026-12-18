@@ -59,11 +59,10 @@ public struct SekaiSorter: Sendable, Equatable, Hashable, Codable {
     public static func recoverable(id: String) -> Self {
         let storageURL = URL(filePath: NSHomeDirectory() + "/Documents/SekaiKit_Sorter_Status.plist")
         let decoder = PropertyListDecoder()
-        var result: Self = if let _data = try? Data(contentsOf: storageURL),
-                              let storage = try? decoder.decode([String: SekaiSorter].self, from: _data) {
-            storage[id] ?? .init()
-        } else {
-            .init()
+        var result: Self = storageQueue.sync {
+            guard let data = try? Data(contentsOf: storageURL),
+                  let storage = try? decoder.decode([String: SekaiSorter].self, from: data) else { return .init() }
+            return storage[id] ?? .init()
         }
         result.recoveryID = id
         return result
@@ -81,23 +80,21 @@ public struct SekaiSorter: Sendable, Equatable, Hashable, Codable {
         return String(SHA256.hash(data: desc.data(using: .utf8)!).map { $0.description }.joined().prefix(8))
     }
     
-    private static let _storageLock = NSLock()
+    private static let storageQueue = DispatchQueue(label: "com.memz233.SekaiKit.Sorter-Store", qos: .utility)
     private func store() {
         guard let recoveryID else { return }
-        DispatchQueue(label: "com.memz233.SekaiKit.Sorter-Store", qos: .utility).async {
-            Self._storageLock.lock()
+        Self.storageQueue.async {
             let storageURL = URL(filePath: NSHomeDirectory() + "/Documents/SekaiKit_Sorter_Status.plist")
             let decoder = PropertyListDecoder()
             let encoder = PropertyListEncoder()
             if let _data = try? Data(contentsOf: storageURL),
                var storage = try? decoder.decode([String: SekaiSorter].self, from: _data) {
                 storage.updateValue(self, forKey: recoveryID)
-                try? encoder.encode(storage).write(to: storageURL)
+                try? encoder.encode(storage).write(to: storageURL, options: .atomic)
             } else {
                 let storage = [recoveryID: self]
-                try? encoder.encode(storage).write(to: storageURL)
+                try? encoder.encode(storage).write(to: storageURL, options: .atomic)
             }
-            Self._storageLock.unlock()
         }
     }
     

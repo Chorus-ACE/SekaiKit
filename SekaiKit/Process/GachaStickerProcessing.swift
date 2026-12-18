@@ -7,11 +7,13 @@ private func categoryFilter(id: String, values: [String]) -> SekaiFilter.Key {
 }
 
 extension Gacha: TitleDescribable, SekaiSearchable, SekaiFilterable, SekaiSortable {
+    private static let statusKeyID = "gachaStatus"
+    private static let costKeyID = "gachaCost"
     private static let costs = ["free", "jewel", "paid_jewel", "gacha_ticket"]
     /// Whether a regional edition is upcoming, open, or closed.
-    public static var statusFilterKey: SekaiFilter.Key { categoryFilter(id: "gachaStatus", values: ["upcoming", "open", "closed"]) }
+    public static var statusFilterKey: SekaiFilter.Key { categoryFilter(id: statusKeyID, values: ["upcoming", "open", "closed"]) }
     /// The resources accepted by at least one payment option.
-    public static var costFilterKey: SekaiFilter.Key { categoryFilter(id: "gachaCost", values: costs) }
+    public static var costFilterKey: SekaiFilter.Key { categoryFilter(id: costKeyID, values: costs) }
     public var _searchLocalizedStrings: [LocalizableData<String>] { [title, summary] }
     public static var filterKeys: [SekaiFilter.Key] { [SekaiLocale.filterKey, GachaType.filterKey, statusFilterKey, costFilterKey] }
 
@@ -19,21 +21,26 @@ extension Gacha: TitleDescribable, SekaiSearchable, SekaiFilterable, SekaiSortab
 
     /// Evaluates all filters against the same regional edition at a supplied time.
     public func matches(_ filter: SekaiFilter, at date: Date) -> Bool {
-        availableLocales.contains(where: { (locale: SekaiLocale) in
-            guard filter.permits(locale), let configuration = configuration.value(in: locale),
-                  filter.permits(type) else { return false }
-            let start = startDate.value(in: locale)
-            let end = endDate.value(in: locale)
-            let status: Int?
-            if let start, date < start { status = 0 }
-            else if let end, date >= end { status = 2 }
-            else if let start, let end, start <= date, date < end { status = 1 }
-            else { status = nil }
-            guard filter.permits(status, inKey: Self.statusFilterKey.id) else { return false }
-            if configuration.behaviors.isEmpty { return filter.permits(nil, inKey: Self.costFilterKey.id) }
+        guard filter.permits(type) else { return false }
+        let statuses = filter[Self.statusKeyID]
+        let costs = filter[Self.costKeyID]
+        return availableLocales.contains(where: { (locale: SekaiLocale) in
+            guard filter.permits(locale), let configuration = configuration.value(in: locale) else { return false }
+            if let statuses, !statuses.isEmpty {
+                let start = startDate.value(in: locale)
+                let end = endDate.value(in: locale)
+                let status: Int?
+                if let start, date < start { status = 0 }
+                else if let end, date >= end { status = 2 }
+                else if let start, let end, start <= date, date < end { status = 1 }
+                else { status = nil }
+                guard statuses.contains(status) else { return false }
+            }
+            guard let costs, !costs.isEmpty else { return true }
+            if configuration.behaviors.isEmpty { return costs.contains(nil) }
             return configuration.behaviors.contains {
                 let cost = $0.costQuantity == 0 ? "free" : $0.costResourceType
-                return filter.permits(cost.flatMap { Self.costs.firstIndex(of: $0) }, inKey: Self.costFilterKey.id)
+                return costs.contains(cost.flatMap { Self.costs.firstIndex(of: $0) })
             }
         })
     }
@@ -63,8 +70,7 @@ extension Sticker: TitleDescribable, SekaiSearchable, SekaiFilterable, SekaiSort
             guard filter.permits(locale),
                   filter.permits(type.value(in: locale)) else { return false }
             let ids = (characterIDs.value(in: locale) ?? []).map { Character.mapVirtualSingerID($0, includeMiku: true) }
-            guard let selected = filter[Character.filterKey.id] else { return true }
-            guard !selected.isEmpty else { return false }
+            guard let selected = filter[Character.filterKey.id], !selected.isEmpty else { return true }
             if filter[Character.matchingStrategyKey]?.first == 1 {
                 let actual: Set<Int?> = ids.isEmpty ? [nil] : Set(ids.map { Optional($0) })
                 return selected.isSubset(of: actual)

@@ -15,6 +15,9 @@ final class ProtobufTests: XCTestCase {
         XCTAssertEqual(Event.EventType.filterKey.id, "eventType")
         XCTAssertFalse(event._matches(.init(["eventType": [nil]])))
         XCTAssertTrue(event._matches(.init(["eventType": [0]])))
+        var filter = SekaiFilter(forKeys: Event.filterKeys)
+        filter[Event.EventType.filterKey.id] = [0]
+        XCTAssertEqual([event].filter(withSekaiFilter: filter).map(\.id), [999])
         XCTAssertFalse(event.eventType.localizedName.hasPrefix("Event.type."))
         XCTAssertFalse(Event.EventType.filterKey.title.hasPrefix("Filter.key."))
         XCTAssertEqual(event.logoImageURL, event.logoImageURL(in: nil))

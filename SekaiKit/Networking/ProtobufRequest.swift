@@ -13,6 +13,26 @@ public enum SekaiProtobuf {
     internal static var cacheKey: String {
         SHA256.hash(data: Data(baseURL.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
     }
+
+    private static func modelCacheDirectory(revision: String) -> URL {
+        SekaiCache.cacheDirectory.appending(path: "SekaiOfflineCatalog")
+            .appending(path: cacheKey).appending(path: revision)
+    }
+
+    internal static func removeModelCache(revision: String) {
+        try? FileManager.default.removeItem(at: modelCacheDirectory(revision: revision))
+    }
+
+    /// Keep derived records from each installed snapshot separate from online records.
+    internal static func withModelCache<Value: Sendable & SekaiCache.Cacheable>(
+        id: String, trait: SekaiCache.CacheTrait, invocation: @Sendable @escaping () async -> Value?
+    ) async -> Value? {
+        let revision = await OfflineCatalog.shared.revision
+        let directory = revision.map(modelCacheDirectory(revision:)) ?? SekaiCache.cacheDirectory
+        return await SekaiCache.$cacheDirectory.withValue(directory) {
+            await SekaiCache.withDirectCache(id: id, trait: trait, invocation: invocation)
+        }
+    }
 }
 
 internal protocol RegionalProtobufList: SwiftProtobuf.Message {
@@ -63,6 +83,11 @@ internal func requestProtobuf<Message: SwiftProtobuf.Message>(
     }
     if let data = await SekaiCache._dataFromPreloaded(url),
        let message = decode(data) {
+        return message
+    }
+    if let data = await OfflineCatalog.shared.data(for: file),
+       let message = decode(data) {
+        SekaiCache._finishedLoadSource?(url, data)
         return message
     }
     if SekaiCache.preferCachedNetworkSource,

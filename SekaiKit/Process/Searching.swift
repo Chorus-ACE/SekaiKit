@@ -48,9 +48,11 @@ extension Array where Element: SekaiSearchable {
             for localizableString in item._searchLocalizedStrings {
                 switch localizableString {
                 case .localized(let localizedString):
-                    searchableStrings.append(contentsOf: localizedString.allAvailableLocales.compactMap {
-                        localizedString.forLocale($0)?.lowercased()
-                    })
+                    for locale in SekaiLocale.allCases {
+                        if let value = localizedString[locale] {
+                            searchableStrings.append(value.lowercased())
+                        }
+                    }
                 case .unlocalized(let string):
                     if let string {
                         searchableStrings.append(string.lowercased())
