@@ -9,7 +9,7 @@ struct SekaiMCPMain {
         let adapter = SekaiMCPServer()
         let server = await adapter.makeServer()
         try await server.start(transport: StdioTransport())
-        await server.waitUntilCompleted()
+        try await server.waitUntilFinished()
         #else
         fatalError("The sekai-mcp stdio executable requires macOS.")
         #endif

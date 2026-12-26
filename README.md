@@ -7,8 +7,10 @@ The structure will be highly similar to `DoriKit`.
 ### MCP server
 
 `SekaiKitMCP` exposes read-only game-data queries through the official
-[MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk).
-The `sekai-mcp` executable runs a local stdio server on macOS:
+[MCP Swift SDK 1.0](https://github.com/modelcontextprotocol/swift-sdk).
+The package requires Swift 6.2.3 or later and targets macOS 15, iOS and
+Mac Catalyst 18, visionOS 2, and watchOS 11 or later. The `sekai-mcp`
+executable runs a local stdio server on macOS:
 
 ```sh
 cd /path/to/SekaiKit
@@ -53,8 +55,8 @@ Missing records and download/decoding failures return tool errors; invalid
 arguments return protocol errors. The executable writes MCP messages to stdout.
 
 Applications can import `SekaiKitMCP`, call `await SekaiMCPServer().makeServer()`,
-and start the returned SDK `Server` with their own transport. Keep the server
-alive for the transport's lifetime. Use `SekaiProtobuf.$baseURL.withValue` around
+and start the returned SDK `Server` with their own transport. Use
+`try await server.waitUntilFinished()` to observe transport shutdown. Use `SekaiProtobuf.$baseURL.withValue` around
 `SekaiMCPDataSource.load` in a custom `SekaiMCPServer(loader:)` to select a mirror
 or local archive directory. No Protobuf schema or published asset changes are
 required for MCP support.

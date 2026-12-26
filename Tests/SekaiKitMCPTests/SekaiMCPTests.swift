@@ -20,8 +20,25 @@ struct SekaiMCPTests {
 
     private func json(_ result: CallTool.Result) throws -> Value {
         #expect(result.isError != true)
-        guard case .text(let text, _, _) = result.content.first else { throw TestFailure.invalidContent }
-        return try JSONDecoder().decode(Value.self, from: Data(text.utf8))
+        guard let text = result.content.first?.textValue else { throw TestFailure.invalidContent }
+        let value = try JSONDecoder().decode(Value.self, from: Data(text.utf8))
+        #expect(result.structuredContent == value)
+        return value
+    }
+
+    @Test func clientDiscoversAndCallsRegisteredTools() async throws {
+        let server = await adapter().makeServer()
+        let client = Client(name: "Tests", version: "1")
+        let pair = InMemoryTransport.makePair()
+        try await server.start(transport: pair.server)
+        try await client.connect(transport: pair.client)
+        let tools = try await client.listTools().tools
+        #expect(Set(tools.map { $0.name }) == ["sekai_search", "sekai_get", "sekai_list_regions"])
+        #expect(tools.allSatisfy { $0.annotations.readOnlyHint == true })
+        let page = try json(await client.callTool(name: "sekai_search", arguments: ["collection": "songs", "locale": "jp"]))
+        #expect(page["total"] == 3)
+        await client.disconnect()
+        await server.stop()
     }
 
     @Test func searchPaginationAndRegionIsolation() async throws {

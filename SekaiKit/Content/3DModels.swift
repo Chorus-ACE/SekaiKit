@@ -39,7 +39,7 @@ public struct CostumeVariant: Identifiable, Sendable {
     public let includesHairstyle: Bool
     internal let thumbnailPart: String
 
-    /// Thumbnail endpoints for this variant's region; fallback only changes the host.
+    /// Sekai Viewer thumbnail for this variant's region.
     public func thumbnailImageURLs(in locale: SekaiLocale) -> [URL] {
         guard id.hasPrefix(locale.rawValue + ":") else { return [] }
         let raw = metadata.thumbnailAssetBundleName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -55,9 +55,8 @@ public struct CostumeVariant: Identifiable, Sendable {
             name = "cos\(stem)_\(thumbnailPart)\(suffix)"
         }
         guard !name.contains("/"), !name.contains("\\"), !name.contains("..") else { return [] }
-        return ["https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com", "https://sekai-assets-haruki.seiunx.net"].map {
-            URL(string: $0)!.appendingPathComponent("\(locale.rawValue)-assets/startapp/thumbnail/costume/\(name).png")
-        }
+        let root = URL(string: "https://storage.sekai.best/")!
+        return [root.appending(path: locale._assetsPath).appending(path: "thumbnail/costume").appendingPathComponent("\(name).webp")]
     }
 }
 

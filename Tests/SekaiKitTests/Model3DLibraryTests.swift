@@ -131,17 +131,16 @@ final class Model3DLibraryTests: XCTestCase {
         let library = try Model3DLibrary(catalog: fixture(thumbnail: "cos0001_body_01"))
         let variant = try XCTUnwrap(library.characters.first?.costumes.first?.variants.first)
         let urls = variant.thumbnailImageURLs(in: .jp)
-        XCTAssertEqual(urls.count, 2)
-        XCTAssertTrue(urls.allSatisfy { $0.path == "/jp-assets/startapp/thumbnail/costume/cos0001_body_01.png" })
+        XCTAssertEqual(urls.map(\.absoluteString), ["https://storage.sekai.best/sekai-jp-assets/thumbnail/costume/cos0001_body_01.webp"])
         XCTAssertTrue(variant.thumbnailImageURLs(in: .en).isEmpty)
     }
 
     func testNumericThumbnailStemsUseTheMetadataInsteadOfTheCostumeID() throws {
         let library = try Model3DLibrary(catalog: fixture(thumbnail: "01001"))
         let group = try XCTUnwrap(library.characters.first?.costumes.first { $0.variants.count == 2 })
-        XCTAssertEqual(group.variants[1].thumbnailImageURLs(in: .jp).first?.lastPathComponent, "cos01001_body_01.png")
+        XCTAssertEqual(group.variants[1].thumbnailImageURLs(in: .jp).first?.lastPathComponent, "cos01001_body_01.webp")
         let accessory = try XCTUnwrap(library.characters.first?.accessories.first?.variants.first)
-        XCTAssertEqual(accessory.thumbnailImageURLs(in: .jp).first?.lastPathComponent, "cos01001_head.png")
+        XCTAssertEqual(accessory.thumbnailImageURLs(in: .jp).first?.lastPathComponent, "cos01001_head.webp")
     }
 
     func testMissingAndUnsafeThumbnailNamesDoNotProduceSpeculativeURLs() throws {

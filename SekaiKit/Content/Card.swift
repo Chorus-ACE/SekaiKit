@@ -248,14 +248,14 @@ extension Card {
     /// A possible transparent character cutout for the original artwork.
     /// Not every card has a cutout, so loading the URL may fail.
     public var beforeTrainingCutoutURL: URL {
-        .init(string: "https://assets.unipjsk.com/startapp/character/member_cutout_trm/\(self.assetbundleName)/normal.png")!
+        .init(string: "https://storage.sekai.best/sekai-jp-assets/character/member_cutout/\(self.assetbundleName)/normal.webp")!
     }
 
     /// A possible transparent character cutout for the trained artwork.
     /// Not every trainable card has a cutout, so loading the URL may fail.
     public var afterTrainingCutoutURL: URL? {
         guard self.rarity.canTrain else { return nil }
-        return .init(string: "https://assets.unipjsk.com/startapp/character/member_cutout_trm/\(self.assetbundleName)/after_training.png")!
+        return .init(string: "https://storage.sekai.best/sekai-jp-assets/character/member_cutout/\(self.assetbundleName)/after_training.webp")!
     }
     
     /// The URL of the card’s original thumbnail in the Japanese asset collection.

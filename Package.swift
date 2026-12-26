@@ -9,7 +9,7 @@ let package = Package(
     name: "SekaiKit",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v17), .macCatalyst(.v17), .macOS(.v14), .visionOS("1.1"), .watchOS(.v10)
+        .iOS(.v18), .macCatalyst(.v18), .macOS(.v15), .visionOS(.v2), .watchOS(.v11)
     ],
     products: [
         .library(name: "SekaiKit", targets: ["SekaiKit"]),
@@ -18,12 +18,12 @@ let package = Package(
         .executable(name: "sekai-mcp", targets: ["SekaiMCPServer"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", .upToNextMinor(from: "0.12.1")),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "1.0.0"),
         .package(path: "Packages/SekaiModelImporter"),
         .package(url: "https://github.com/apple/swift-protobuf", from: "1.38.1"),
         .package(url: "https://github.com/Alamofire/Alamofire", from: "5.10.2"),
         .package(url: "https://github.com/SwiftyJSON/SwiftyJSON", from: "5.0.2"),
-        .package(url: "https://github.com/swift-library/swift-gyb", .upToNextMinor(from: "0.2.0")),
+        .package(url: "https://github.com/swift-library/swift-gyb", revision: "a024080b44e9546715a3dc72bb2d57a9463cde97"),
         .package(url: "https://github.com/apple/swift-syntax.git", from: "509.0.0"),
     ],
     targets: [
